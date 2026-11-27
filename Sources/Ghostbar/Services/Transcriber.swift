@@ -42,7 +42,10 @@ func transcribe(audioURL: URL, completion: @escaping (String?) -> Void) {
     let pipe = Pipe()
     task.standardOutput = pipe; task.standardError = Pipe()
     task.terminationHandler = { _ in
-        let txtURL = audioURL.deletingPathExtension().appendingPathExtension("txt")
+        // whisper.cpp writes "<input>.wav.txt"; older versions wrote "<input>.txt".
+        let txtURL = [audioURL.appendingPathExtension("txt"),
+                      audioURL.deletingPathExtension().appendingPathExtension("txt")]
+            .first { FileManager.default.fileExists(atPath: $0.path) } ?? audioURL.appendingPathExtension("txt")
         if let text = try? String(contentsOf: txtURL, encoding: .utf8) {
             let cleaned = text
                 .trimmingCharacters(in: .whitespacesAndNewlines)
