@@ -4,6 +4,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var statusItem: NSStatusItem?
     var chatWindow: ChatWindow?
     var globalHotKey: GlobalHotKey?
+    private var listenItem: NSMenuItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -55,6 +56,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         openItem.target = self
         openItem.isEnabled = true
         menu.addItem(openItem)
+        let listenItem = NSMenuItem(title: "Start Listening", action: #selector(toggleListen), keyEquivalent: "")
+        listenItem.target = self
+        listenItem.isEnabled = true
+        menu.addItem(listenItem)
+        self.listenItem = listenItem
         menu.addItem(.separator())
         let settingsItem = NSMenuItem(title: "Settings…", action: #selector(configureBackend), keyEquivalent: "")
         settingsItem.target = self
@@ -69,7 +75,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func menuWillOpen(_ menu: NSMenu) {
+        listenItem?.title = chatWindow?.webView.isListening == true ? "Stop Listening" : "Start Listening"
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    @objc func toggleListen() {
+        if chatWindow == nil { chatWindow = ChatWindow() }
+        if chatWindow?.webView.isListening != true { chatWindow?.showAndFocus() }
+        chatWindow?.webView.toggleListen()
     }
 
     @objc func toggleChat() {

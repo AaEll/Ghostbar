@@ -1,13 +1,21 @@
 import WebKit
 
+// Which page functions receive a stream: the chat log, or the listen-mode answer card.
+enum StreamSink {
+    case chat, listen
+    var appendFn: String { self == .chat ? "appendToken" : "listenToken" }
+    var endFn: String    { self == .chat ? "endStream"   : "listenEnd" }
+}
+
 class StreamDelegate: NSObject, URLSessionDataDelegate {
     let webView: WKWebView
     let parser:  StreamParser
+    let sink:    StreamSink
     var buffer = Data()
     var httpError: String? = nil
 
-    init(webView: WKWebView, parser: StreamParser) {
-        self.webView = webView; self.parser = parser
+    init(webView: WKWebView, parser: StreamParser, sink: StreamSink = .chat) {
+        self.webView = webView; self.parser = parser; self.sink = sink
     }
 
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask,
@@ -32,7 +40,7 @@ class StreamDelegate: NSObject, URLSessionDataDelegate {
             guard !line.isEmpty else { continue }
             if let token = parser.token(from: line) {
                 DispatchQueue.main.async {
-                    self.webView.evaluateJavaScript("appendToken(\(jsLiteral(token)))", completionHandler: nil)
+                    self.webView.evaluateJavaScript("\(self.sink.appendFn)(\(jsLiteral(token)))", completionHandler: nil)
                 }
             }
         }
@@ -49,9 +57,9 @@ class StreamDelegate: NSObject, URLSessionDataDelegate {
         }
         DispatchQueue.main.async {
             if let m = msg {
-                self.webView.evaluateJavaScript("appendToken(\(jsLiteral(m)))", completionHandler: nil)
+                self.webView.evaluateJavaScript("\(self.sink.appendFn)(\(jsLiteral(m)))", completionHandler: nil)
             }
-            self.webView.evaluateJavaScript("endStream(\(isError))", completionHandler: nil)
+            self.webView.evaluateJavaScript("\(self.sink.endFn)(\(isError))", completionHandler: nil)
         }
     }
 }

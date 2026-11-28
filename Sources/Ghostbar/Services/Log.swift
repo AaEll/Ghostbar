@@ -7,4 +7,5 @@ enum Log {
     static let js      = Logger(subsystem: subsystem, category: "js")
     static let audio   = Logger(subsystem: subsystem, category: "audio")
     static let whisper = Logger(subsystem: subsystem, category: "whisper")
+    static let listen  = Logger(subsystem: subsystem, category: "listen")
 }

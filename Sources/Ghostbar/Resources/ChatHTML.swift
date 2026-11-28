@@ -139,6 +139,20 @@ html,body{height:100%;background:transparent;color:var(--text);
   color:var(--muted);line-height:0;padding:0 4px;cursor:pointer;
   transition:color .15s,transform .3s;-webkit-app-region:no-drag}
 #settings-btn:hover{color:var(--text);transform:rotate(45deg)}
+#listen-btn{-webkit-appearance:none;appearance:none;background:none;
+  border:1px solid var(--border);color:var(--muted);
+  font-family:var(--font);font-size:10.5px;padding:1px 7px;border-radius:3px;
+  cursor:pointer;transition:all .15s;line-height:1.4;letter-spacing:.04em}
+#listen-btn:hover{border-color:var(--text);color:var(--text)}
+#listen-btn.on{border-color:var(--rec);color:var(--rec)}
+#listen-card{display:none;flex:1;flex-direction:column;overflow-y:auto;padding:16px 18px;gap:10px}
+#listen-status{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+#listen-status.live::before{content:'●';color:var(--rec);margin-right:6px;animation:pulse 1.6s ease-in-out infinite}
+#listen-status.hot{color:var(--accent)}
+#listen-live{font-size:11.5px;color:var(--muted);font-style:italic;min-height:1.6em}
+#listen-q{font-size:14px;font-weight:600;color:#e5e5ea}
+#listen-a{font-size:13px}
+#listen-empty{color:var(--muted);font-size:11.5px}
 </style>
 </head>
 <body>
@@ -156,12 +170,20 @@ html,body{height:100%;background:transparent;color:var(--text);
       <span id="backend-badge">ollama</span>
     </div>
     <div style="display:flex;align-items:center;gap:4px;-webkit-app-region:no-drag">
+      <button id="listen-btn" title="Listen mode: answer questions from system audio">listen</button>
       <button id="autoscroll-btn" title="Auto-scroll">↓</button>
       <button id="settings-btn" title="Settings"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
       <button id="close-btn" title="Close">×</button>
     </div>
   </div>
   <div id="msgs"></div>
+  <div id="listen-card">
+    <div id="listen-status">off</div>
+    <div id="listen-live"></div>
+    <div id="listen-q"></div>
+    <div id="listen-a" class="body"></div>
+    <div id="listen-empty">Questions from the other side of the call will be answered here.</div>
+  </div>
   <div id="hint"></div>
   <div id="screenshot-indicator" title="Screenshot attached — click to remove">📎 screenshot attached</div>
   <div id="bottom">
@@ -651,6 +673,84 @@ document.getElementById('inp').addEventListener('keydown', e => {
   setTimeout(() => { e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 72) + 'px'; }, 0);
 });
 
+
+// ── Listen mode ───────────────────────────────────────────────────────────────
+const listenBtn = document.getElementById('listen-btn');
+const listenCard = document.getElementById('listen-card');
+const listenStatus = document.getElementById('listen-status');
+const listenLive = document.getElementById('listen-live');
+const listenQ = document.getElementById('listen-q');
+const listenA = document.getElementById('listen-a');
+const listenEmpty = document.getElementById('listen-empty');
+let listenRaw = '', listenRevealed = false;
+
+listenBtn.addEventListener('click', e => {
+  e.preventDefault();
+  window.webkit.messageHandlers.toggleListen.postMessage({});
+});
+
+function setListenStatus(text, cls) {
+  listenStatus.textContent = text;
+  listenStatus.className = cls || '';
+}
+
+function listenState(state, msg) {
+  dbg('listenState ' + state);
+  const on = state === 'starting' || state === 'listening';
+  listenBtn.classList.toggle('on', on);
+  listenBtn.textContent = on ? 'stop' : 'listen';
+  document.getElementById('msgs').style.display = on ? 'none' : '';
+  document.getElementById('bottom').style.display = on ? 'none' : '';
+  listenCard.style.display = on ? 'flex' : 'none';
+  if (state === 'starting') setListenStatus('starting…');
+  if (state === 'listening') setListenStatus('listening', 'live');
+  if (state === 'error') addMsg('err').textContent = msg;
+  if (!on) listenLive.textContent = '';
+}
+
+function listenCue(text) {
+  setListenStatus('question detected…', 'live hot');
+  listenLive.textContent = text;
+}
+
+function listenCleared() {
+  setListenStatus('listening', 'live');
+  listenLive.textContent = '';
+}
+
+function listenAsk(payload) {
+  listenRaw = ''; listenRevealed = false;
+  setListenStatus('thinking…', 'live hot');
+  listenLive.textContent = payload.question;
+  window.webkit.messageHandlers.sendMessage.postMessage({messages: payload.messages, model: model, sink: 'listen'});
+}
+
+// The model replies NONE when nothing was asked; hold tokens back until we know it isn't that.
+function listenToken(t) {
+  listenRaw += t;
+  if (!listenRevealed) {
+    const s = listenRaw.trim().toUpperCase();
+    if (s === '' || 'NONE'.startsWith(s) || s.startsWith('NONE')) return;
+    listenRevealed = true;
+    listenEmpty.style.display = 'none';
+    listenQ.textContent = '';
+    listenA.classList.remove('rendered');
+    setListenStatus('answering', 'live hot');
+  }
+  listenA.textContent = listenRaw;
+}
+
+function listenEnd(isError) {
+  if (listenRevealed) {
+    const lines = listenRaw.trim().split('\\n');
+    listenQ.textContent = lines.shift().replace(/^[#*\\s-]+/, '').replace(/\\*+$/, '');
+    listenA.innerHTML = renderMarkdown(lines.join('\\n').trim());
+    listenA.classList.add('rendered');
+  }
+  dbg('listen answer ' + (listenRevealed ? 'shown' : 'NONE') + (isError ? ' (error)' : ''));
+  listenLive.textContent = '';
+  if (listenCard.style.display !== 'none') setListenStatus('listening', 'live');
+}
 </script>
 </body>
 </html>

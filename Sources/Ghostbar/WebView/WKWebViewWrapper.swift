@@ -6,6 +6,11 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
     let recorder = AudioRecorder()
     var isRecording = false
     var currentStreamSession: URLSession?
+    var listenStreamSession: URLSession?
+    private var listenSession: AnyObject?   // ListenSession (macOS 26+)
+    var isListening: Bool { listenSession != nil }
+    private var pageReady = false
+    private var pendingJS: [String] = []
     var storedScreenshot: String? = nil
 
     init(frame: NSRect = .zero) {
@@ -15,7 +20,7 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
         view = WKWebView(frame: frame, configuration: config)
         view.setValue(false, forKey: "drawsBackground")
         super.init()
-        for name in ["sendMessage","loadModels","startRecording","stopRecording","stopStream","checkWhisper","closeWindow","captureScreen","clearScreenshot","initModel","openSettings","log"] {
+        for name in ["sendMessage","loadModels","startRecording","stopRecording","stopStream","checkWhisper","closeWindow","captureScreen","clearScreenshot","initModel","openSettings","log","toggleListen"] {
             cc.add(self, name: name)
         }
         loadHTML()
@@ -33,6 +38,10 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
             guard let body = message.body as? [String: Any],
                   let messages = body["messages"] as? [[String: Any]],
                   let model = body["model"] as? String else { return }
+            if body["sink"] as? String == "listen" {
+                streamResponse(messages: messages, model: model, sink: .listen)
+                return
+            }
             let useScreenshot = (body["screenshot"] as? NSNumber)?.boolValue == true
             let img = useScreenshot ? storedScreenshot : nil
             streamResponse(messages: messages, model: model, image: img)
@@ -51,10 +60,14 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
         case "clearScreenshot":
             storedScreenshot = nil
         case "initModel":
+            pageReady = true
+            pendingJS.forEach { view.evaluateJavaScript($0, completionHandler: nil) }
+            pendingJS.removeAll()
             sendSavedModel()
             sendShortcut()
             sendCaptureShortcut()
             sendScreenshotPrompt()
+        case "toggleListen": toggleListen()
         case "loadModels":   fetchModels()
         case "checkWhisper": checkWhisperInstall()
         case "startRecording":
@@ -93,6 +106,85 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
             }
             recorder.stop()
         default: break
+        }
+    }
+
+    // MARK: - Listen mode
+
+    private static let listenPrompt = """
+    You are a live meeting assistant. You receive speech-recognized text of what other \
+    participants just said (expect small recognition errors), plus earlier conversation for context.
+    Decide whether the latest remark asks the listener a question or invites their input on a topic.
+    If it does not, reply with exactly NONE and nothing else.
+    If it does, reply with no preamble:
+    - first line: the question or topic, in at most 10 words
+    - then 2 to 4 short bullet points (under 15 words each) the listener could say
+    """
+
+    // Runs page JS now, or once the page has loaded (listen can start from the menu bar first).
+    private func runJS(_ js: String) {
+        if pageReady { view.evaluateJavaScript(js, completionHandler: nil) } else { pendingJS.append(js) }
+    }
+
+    func toggleListen() {
+        guard #available(macOS 26.0, *) else {
+            runJS("listenState('error', \(jsLiteral("Listen mode requires macOS 26 or later.")))")
+            return
+        }
+        if let session = listenSession as? ListenSession {
+            listenSession = nil
+            listenStreamSession?.invalidateAndCancel()
+            listenStreamSession = nil
+            runJS("listenState('off')")
+            Task { await session.stop() }
+            return
+        }
+        let session = ListenSession()
+        listenSession = session
+        session.detector.onEvent = { [weak self] event in self?.handleListenEvent(event) }
+        session.onError = { [weak self] msg in self?.failListen(msg) }
+        runJS("listenState('starting')")
+        Task { @MainActor in
+            do {
+                try await session.start()
+                guard self.listenSession === session else { await session.stop(); return }
+                self.runJS("listenState('listening')")
+            } catch {
+                self.failListen(error.localizedDescription)
+            }
+        }
+    }
+
+    private func failListen(_ msg: String) {
+        guard listenSession != nil else { return }
+        Log.listen.error("listen failed: \(msg, privacy: .public)")
+        if #available(macOS 26.0, *), let session = listenSession as? ListenSession {
+            Task { await session.stop() }
+        }
+        listenSession = nil
+        runJS("listenState('error', \(jsLiteral(msg)))")
+    }
+
+    private func handleListenEvent(_ event: QuestionDetector.Event) {
+        guard listenSession != nil else { return }   // late timer events after stopping
+        switch event {
+        case .cue(let text):
+            runJS("listenCue(\(jsLiteral(text)))")
+        case .cleared:
+            runJS("listenCleared()")
+        case .ask(let ask):
+            var system = Self.listenPrompt
+            if let about = UserDefaults.standard.string(forKey: "systemPrompt"), !about.isEmpty {
+                system += "\n\nAbout the listener:\n" + about
+            }
+            let user = "Earlier conversation:\n" + (ask.context.isEmpty ? "(none)" : ask.context)
+                + "\n\nLatest remark:\n" + ask.question
+            let payload: [String: Any] = [
+                "question": ask.question,
+                "messages": [["role": "system", "content": system], ["role": "user", "content": user]],
+            ]
+            let json = (try? JSONSerialization.data(withJSONObject: payload)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+            runJS("listenAsk(\(json))")
         }
     }
 
@@ -204,21 +296,21 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
         }.resume()
     }
 
-    func streamResponse(messages: [[String: Any]], model: String, image: String? = nil) {
+    func streamResponse(messages: [[String: Any]], model: String, image: String? = nil, sink: StreamSink = .chat) {
         let cfg = BackendConfig.current
         var msgs = messages
-        if let sp = UserDefaults.standard.string(forKey: "systemPrompt"), !sp.isEmpty {
+        if sink == .chat, let sp = UserDefaults.standard.string(forKey: "systemPrompt"), !sp.isEmpty {
             msgs.insert(["role": "system", "content": sp], at: 0)
         }
         switch cfg.type {
-        case .ollama:     streamOllama(messages: msgs, model: model, cfg: cfg, image: image)
-        case .openai:     streamOpenAI(messages: msgs, model: model, cfg: cfg, image: image)
-        case .anthropic:  streamAnthropic(messages: msgs, model: model, cfg: cfg, image: image)
-        case .openrouter: streamOpenAI(messages: msgs, model: model, cfg: cfg, image: image)
+        case .ollama:     streamOllama(messages: msgs, model: model, cfg: cfg, image: image, sink: sink)
+        case .openai:     streamOpenAI(messages: msgs, model: model, cfg: cfg, image: image, sink: sink)
+        case .anthropic:  streamAnthropic(messages: msgs, model: model, cfg: cfg, image: image, sink: sink)
+        case .openrouter: streamOpenAI(messages: msgs, model: model, cfg: cfg, image: image, sink: sink)
         }
     }
 
-    func streamOllama(messages: [[String: Any]], model: String, cfg: BackendConfig, image: String? = nil) {
+    func streamOllama(messages: [[String: Any]], model: String, cfg: BackendConfig, image: String? = nil, sink: StreamSink = .chat) {
         guard let url = URL(string: "\(cfg.url)/api/chat") else { return }
         var msgs = messages
         if let img = image, !msgs.isEmpty {
@@ -230,10 +322,10 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = try? JSONSerialization.data(withJSONObject: ["model": model, "messages": msgs, "stream": true])
-        startStream(req: req, parser: OllamaStreamParser())
+        startStream(req: req, parser: OllamaStreamParser(), sink: sink)
     }
 
-    func streamOpenAI(messages: [[String: Any]], model: String, cfg: BackendConfig, image: String? = nil) {
+    func streamOpenAI(messages: [[String: Any]], model: String, cfg: BackendConfig, image: String? = nil, sink: StreamSink = .chat) {
         guard let url = URL(string: "\(cfg.url)/chat/completions") else { return }
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
@@ -251,10 +343,10 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
             }
         }
         req.httpBody = try? JSONSerialization.data(withJSONObject: ["model": model, "stream": true, "messages": msgs])
-        startStream(req: req, parser: OpenAIStreamParser())
+        startStream(req: req, parser: OpenAIStreamParser(), sink: sink)
     }
 
-    func streamAnthropic(messages: [[String: Any]], model: String, cfg: BackendConfig, image: String? = nil) {
+    func streamAnthropic(messages: [[String: Any]], model: String, cfg: BackendConfig, image: String? = nil, sink: StreamSink = .chat) {
         let base = cfg.url.isEmpty ? "https://api.anthropic.com/v1" : cfg.url
         guard let url = URL(string: "\(base)/messages") else { return }
         var req = URLRequest(url: url)
@@ -280,10 +372,19 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
         var body: [String: Any] = ["model": model, "max_tokens": 8096, "stream": true, "messages": userMsgs]
         if let sys = systemText, !sys.isEmpty { body["system"] = sys }
         req.httpBody = try? JSONSerialization.data(withJSONObject: body)
-        startStream(req: req, parser: AnthropicStreamParser())
+        startStream(req: req, parser: AnthropicStreamParser(), sink: sink)
     }
 
-    func startStream(req: URLRequest, parser: StreamParser) {
+    func startStream(req: URLRequest, parser: StreamParser, sink: StreamSink = .chat) {
+        if sink == .listen {
+            listenStreamSession?.invalidateAndCancel()
+            let session = URLSession(configuration: .default,
+                                     delegate: StreamDelegate(webView: view, parser: parser, sink: .listen),
+                                     delegateQueue: nil)
+            listenStreamSession = session
+            session.dataTask(with: req).resume()
+            return
+        }
         currentStreamSession?.invalidateAndCancel()
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = 30  // 30s of silence = hang, abort

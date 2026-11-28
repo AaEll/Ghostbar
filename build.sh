@@ -36,6 +36,7 @@ cat > "$APP/Contents/Info.plist" << 'PLIST'
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSMicrophoneUsageDescription</key><string>Ghostbar needs the microphone to transcribe audio with Whisper.</string>
+  <key>NSSpeechRecognitionUsageDescription</key><string>Ghostbar transcribes meeting audio on-device to detect questions in Listen mode.</string>
   <key>NSScreenCaptureUsageDescription</key><string>Ghostbar needs screen access to capture context for AI responses.</string>
   <key>NSAppTransportSecurity</key>
   <dict>
