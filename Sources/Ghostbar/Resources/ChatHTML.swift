@@ -187,6 +187,10 @@ let streamStartTime = 0, tokenCount = 0;
 
 function setSavedModel(m) { window.savedModel = m; }
 
+function dbg(m) { try { window.webkit.messageHandlers.log.postMessage(String(m)); } catch (e) {} }
+window.addEventListener('error', e => dbg('JS error: ' + e.message + ' at line ' + e.lineno));
+dbg('page loaded');
+
 window.webkit.messageHandlers.loadModels.postMessage({});
 window.webkit.messageHandlers.checkWhisper.postMessage({});
 window.webkit.messageHandlers.initModel.postMessage({});
@@ -364,6 +368,7 @@ function shortcutLabel() {
 }
 
 function toggleMic() {
+  dbg('toggleMic micState=' + micState);
   if (micState === 'idle') {
     micState = 'recording';
     micBtn.classList.add('recording');

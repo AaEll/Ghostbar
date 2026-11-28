@@ -15,7 +15,7 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
         view = WKWebView(frame: frame, configuration: config)
         view.setValue(false, forKey: "drawsBackground")
         super.init()
-        for name in ["sendMessage","loadModels","startRecording","stopRecording","stopStream","checkWhisper","closeWindow","captureScreen","clearScreenshot","initModel","openSettings"] {
+        for name in ["sendMessage","loadModels","startRecording","stopRecording","stopStream","checkWhisper","closeWindow","captureScreen","clearScreenshot","initModel","openSettings","log"] {
             cc.add(self, name: name)
         }
         loadHTML()
@@ -23,6 +23,11 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
     }
 
     func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "log" {
+            Log.js.notice("\(String(describing: message.body), privacy: .public)")
+            return
+        }
+        Log.bridge.notice("message \(message.name, privacy: .public) isRecording=\(self.isRecording)")
         switch message.name {
         case "sendMessage":
             guard let body = message.body as? [String: Any],
@@ -53,7 +58,7 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
         case "loadModels":   fetchModels()
         case "checkWhisper": checkWhisperInstall()
         case "startRecording":
-            guard !isRecording else { return }
+            guard !isRecording else { Log.bridge.notice("startRecording ignored: already recording"); return }
             requestMicAndRecord()
         case "closeWindow":
             DispatchQueue.main.async { self.view.window?.orderOut(nil) }
@@ -66,15 +71,17 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
             currentStreamSession = nil
             DispatchQueue.main.async { self.view.evaluateJavaScript("endStream()", completionHandler: nil) }
         case "stopRecording":
-            guard isRecording else { return }
+            guard isRecording else { Log.bridge.notice("stopRecording ignored: not recording"); return }
             isRecording = false
             recorder.onDone = { [weak self] url in
+                Log.audio.notice("recorder done url=\(url?.path ?? "nil", privacy: .public)")
                 guard let self = self, let url = url else {
                     DispatchQueue.main.async { self?.view.evaluateJavaScript("onTranscription(null)", completionHandler: nil) }
                     return
                 }
                 DispatchQueue.main.async { self.view.evaluateJavaScript("onTranscribing()", completionHandler: nil) }
                 transcribe(audioURL: url) { [weak self] text in
+                    Log.whisper.notice("transcription finished, \(text?.count ?? -1) chars")
                     DispatchQueue.main.async {
                         if let t = text {
                             self?.view.evaluateJavaScript("onTranscription(\(jsLiteral(t)))", completionHandler: nil)
@@ -90,10 +97,13 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
     }
 
     func requestMicAndRecord() {
-        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        let status = AVCaptureDevice.authorizationStatus(for: .audio)
+        Log.audio.notice("mic authorization status=\(status.rawValue)")
+        switch status {
         case .authorized: startRecording()
         case .notDetermined:
             AVCaptureDevice.requestAccess(for: .audio) { [weak self] granted in
+                Log.audio.notice("mic access granted=\(granted)")
                 if granted { DispatchQueue.main.async { self?.startRecording() } }
                 else { DispatchQueue.main.async {
                     self?.view.evaluateJavaScript("onMicError('Microphone permission denied.')", completionHandler: nil)
