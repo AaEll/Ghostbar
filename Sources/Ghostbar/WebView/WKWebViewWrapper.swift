@@ -168,10 +168,8 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
     private func handleListenEvent(_ event: QuestionDetector.Event) {
         guard listenSession != nil else { return }   // late timer events after stopping
         switch event {
-        case .cue(let text):
-            runJS("listenCue(\(jsLiteral(text)))")
-        case .cleared:
-            runJS("listenCleared()")
+        case .cue, .cleared:
+            break   // the overlay shows only answers, not live transcript or detection state
         case .ask(let ask):
             var system = Self.listenPrompt
             if let about = UserDefaults.standard.string(forKey: "systemPrompt"), !about.isEmpty {
@@ -180,7 +178,6 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
             let user = "Earlier conversation:\n" + (ask.context.isEmpty ? "(none)" : ask.context)
                 + "\n\nLatest remark:\n" + ask.question
             let payload: [String: Any] = [
-                "question": ask.question,
                 "messages": [["role": "system", "content": system], ["role": "user", "content": user]],
             ]
             let json = (try? JSONSerialization.data(withJSONObject: payload)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"

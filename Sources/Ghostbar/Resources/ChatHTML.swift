@@ -146,13 +146,8 @@ html,body{height:100%;background:transparent;color:var(--text);
 #listen-btn:hover{border-color:var(--text);color:var(--text)}
 #listen-btn.on{border-color:var(--rec);color:var(--rec)}
 #listen-card{display:none;flex:1;flex-direction:column;overflow-y:auto;padding:16px 18px;gap:10px}
-#listen-status{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-#listen-status.live::before{content:'●';color:var(--rec);margin-right:6px;animation:pulse 1.6s ease-in-out infinite}
-#listen-status.hot{color:var(--accent)}
-#listen-live{font-size:11.5px;color:var(--muted);font-style:italic;min-height:1.6em}
 #listen-q{font-size:14px;font-weight:600;color:#e5e5ea}
 #listen-a{font-size:13px}
-#listen-empty{color:var(--muted);font-size:11.5px}
 </style>
 </head>
 <body>
@@ -178,11 +173,8 @@ html,body{height:100%;background:transparent;color:var(--text);
   </div>
   <div id="msgs"></div>
   <div id="listen-card">
-    <div id="listen-status">off</div>
-    <div id="listen-live"></div>
     <div id="listen-q"></div>
     <div id="listen-a" class="body"></div>
-    <div id="listen-empty">Questions from the other side of the call will be answered here.</div>
   </div>
   <div id="hint"></div>
   <div id="screenshot-indicator" title="Screenshot attached — click to remove">📎 screenshot attached</div>
@@ -677,22 +669,14 @@ document.getElementById('inp').addEventListener('keydown', e => {
 // ── Listen mode ───────────────────────────────────────────────────────────────
 const listenBtn = document.getElementById('listen-btn');
 const listenCard = document.getElementById('listen-card');
-const listenStatus = document.getElementById('listen-status');
-const listenLive = document.getElementById('listen-live');
 const listenQ = document.getElementById('listen-q');
 const listenA = document.getElementById('listen-a');
-const listenEmpty = document.getElementById('listen-empty');
 let listenRaw = '', listenRevealed = false;
 
 listenBtn.addEventListener('click', e => {
   e.preventDefault();
   window.webkit.messageHandlers.toggleListen.postMessage({});
 });
-
-function setListenStatus(text, cls) {
-  listenStatus.textContent = text;
-  listenStatus.className = cls || '';
-}
 
 function listenState(state, msg) {
   dbg('listenState ' + state);
@@ -702,26 +686,12 @@ function listenState(state, msg) {
   document.getElementById('msgs').style.display = on ? 'none' : '';
   document.getElementById('bottom').style.display = on ? 'none' : '';
   listenCard.style.display = on ? 'flex' : 'none';
-  if (state === 'starting') setListenStatus('starting…');
-  if (state === 'listening') setListenStatus('listening', 'live');
   if (state === 'error') addMsg('err').textContent = msg;
-  if (!on) listenLive.textContent = '';
 }
 
-function listenCue(text) {
-  setListenStatus('question detected…', 'live hot');
-  listenLive.textContent = text;
-}
-
-function listenCleared() {
-  setListenStatus('listening', 'live');
-  listenLive.textContent = '';
-}
-
+// Only the answer is shown; the previous one stays up until a new answer starts streaming.
 function listenAsk(payload) {
   listenRaw = ''; listenRevealed = false;
-  setListenStatus('thinking…', 'live hot');
-  listenLive.textContent = payload.question;
   window.webkit.messageHandlers.sendMessage.postMessage({messages: payload.messages, model: model, sink: 'listen'});
 }
 
@@ -732,10 +702,8 @@ function listenToken(t) {
     const s = listenRaw.trim().toUpperCase();
     if (s === '' || 'NONE'.startsWith(s) || s.startsWith('NONE')) return;
     listenRevealed = true;
-    listenEmpty.style.display = 'none';
     listenQ.textContent = '';
     listenA.classList.remove('rendered');
-    setListenStatus('answering', 'live hot');
   }
   listenA.textContent = listenRaw;
 }
@@ -748,8 +716,6 @@ function listenEnd(isError) {
     listenA.classList.add('rendered');
   }
   dbg('listen answer ' + (listenRevealed ? 'shown' : 'NONE') + (isError ? ' (error)' : ''));
-  listenLive.textContent = '';
-  if (listenCard.style.display !== 'none') setListenStatus('listening', 'live');
 }
 </script>
 </body>
