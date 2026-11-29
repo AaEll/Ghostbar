@@ -117,8 +117,15 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
     Decide whether the latest remark asks the listener a question or invites their input on a topic.
     If it does not, reply with exactly NONE and nothing else.
     If it does, reply with no preamble:
-    - first line: the question or topic, in at most 10 words
-    - then 2 to 4 short bullet points (under 15 words each) the listener could say
+    - first line: the question or topic, in at most 8 words
+    - then 2 or 3 bullet points starting with "- ", each under 12 words
+    The listener glances at this mid-conversation, so make it clear and concise:
+    - Lead with the direct answer; the first bullet alone should be usable.
+    - Each bullet is one complete point the listener can say aloud, in plain spoken words.
+    - Prefer concrete specifics (numbers, names, examples) over generalities.
+    - No filler, hedging, caveats, or repeating the question.
+    - No headings, bold, or other formatting beyond the bullets.
+    - If the answer depends on facts you don't have, say what to clarify instead of guessing.
     """
 
     // Runs page JS now, or once the page has loaded (listen can start from the menu bar first).
