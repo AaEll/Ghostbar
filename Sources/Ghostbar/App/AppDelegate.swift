@@ -6,6 +6,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var globalHotKey: GlobalHotKey?
     private var listenItem: NSMenuItem?
     private var clickThroughItem: NSMenuItem?
+    private var chatItem: NSMenuItem?
     private var opacityMenu: NSMenu?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -54,10 +55,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let menu = NSMenu()
         menu.delegate = self
         menu.autoenablesItems = false
-        let openItem = NSMenuItem(title: "Open chat", action: #selector(toggleChat), keyEquivalent: "")
+        let openItem = NSMenuItem(title: "Show Chat", action: #selector(toggleChat), keyEquivalent: "")
         openItem.target = self
         openItem.isEnabled = true
         menu.addItem(openItem)
+        self.chatItem = openItem
         let listenItem = NSMenuItem(title: "Start Listening", action: #selector(toggleListen), keyEquivalent: "")
         listenItem.target = self
         listenItem.isEnabled = true
@@ -97,6 +99,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuWillOpen(_ menu: NSMenu) {
         listenItem?.title = chatWindow?.webView.isListening == true ? "Stop Listening" : "Start Listening"
+        chatItem?.title = chatWindow?.window.isVisible == true ? "Hide Chat" : "Show Chat"
         clickThroughItem?.state = chatWindow?.window.interactive == false ? .on : .off
         let pct = Int(((chatWindow?.overlayOpacity ?? ChatWindow.savedOverlayOpacity) * 100).rounded())
         opacityMenu?.items.forEach { $0.state = $0.tag == pct ? .on : .off }
@@ -118,10 +121,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         chatWindow?.webView.toggleListen()
     }
 
-    @objc func toggleChat() {
-        if chatWindow == nil { chatWindow = ChatWindow() }
-        chatWindow?.showAndFocus()
-    }
+    @objc func toggleChat() { hotKeyToggleChat() }
 
     @objc func configureBackend() {
         // Defer so the status menu finishes closing before the modal starts —
