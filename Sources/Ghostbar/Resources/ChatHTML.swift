@@ -36,9 +36,6 @@ html,body{height:100%;background:transparent;color:var(--text);
   pointer-events:none}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
 #header-left{display:flex;align-items:center;gap:8px}
-#backend-badge{font-size:9px;letter-spacing:.06em;text-transform:uppercase;
-  color:var(--muted);padding:1px 5px;border:1px solid var(--border);border-radius:3px;
-  pointer-events:none}
 #autoscroll-btn{-webkit-appearance:none;appearance:none;background:none;
   border:1px solid var(--border);color:var(--muted);
   font-family:var(--font);font-size:12px;padding:1px 6px;border-radius:3px;
@@ -162,7 +159,6 @@ html,body{height:100%;background:transparent;color:var(--text);
         </button>
         <div id="model-dropdown"></div>
       </div>
-      <span id="backend-badge">ollama</span>
     </div>
     <div style="display:flex;align-items:center;gap:4px;-webkit-app-region:no-drag">
       <button id="listen-btn" title="Listen mode: answer questions from system audio">listen</button>
@@ -297,7 +293,6 @@ function addCodeCopyButtons(container) {
 const modelBtn      = document.getElementById('model-btn');
 const modelName     = document.getElementById('model-name');
 const modelDropdown = document.getElementById('model-dropdown');
-const backendBadge  = document.getElementById('backend-badge');
 
 modelBtn.addEventListener('click', e => { e.stopPropagation(); modelDropdown.classList.toggle('open'); });
 document.addEventListener('click', () => modelDropdown.classList.remove('open'));
@@ -334,7 +329,6 @@ document.getElementById('msgs').addEventListener('scroll', () => {
 });
 
 function receiveModels(models, backend) {
-  backendBadge.textContent = backend;
   if (!models.length) { modelName.textContent = 'no models'; return; }
   const saved = window.savedModel; window.savedModel = null;
   if (saved) {
