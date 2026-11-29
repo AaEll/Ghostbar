@@ -6,6 +6,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var globalHotKey: GlobalHotKey?
     private var listenItem: NSMenuItem?
     private var clickThroughItem: NSMenuItem?
+    private var opacityMenu: NSMenu?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -68,6 +69,19 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         clickThroughItem.isEnabled = true
         menu.addItem(clickThroughItem)
         self.clickThroughItem = clickThroughItem
+        let opacityItem = NSMenuItem(title: "Opacity", action: nil, keyEquivalent: "")
+        let opacityMenu = NSMenu()
+        opacityMenu.autoenablesItems = false
+        for pct in stride(from: 20, through: 100, by: 10) {
+            let item = NSMenuItem(title: "\(pct)%", action: #selector(setOverlayOpacity(_:)), keyEquivalent: "")
+            item.target = self
+            item.tag = pct
+            item.isEnabled = true
+            opacityMenu.addItem(item)
+        }
+        opacityItem.submenu = opacityMenu
+        menu.addItem(opacityItem)
+        self.opacityMenu = opacityMenu
         menu.addItem(.separator())
         let settingsItem = NSMenuItem(title: "Settings…", action: #selector(configureBackend), keyEquivalent: "")
         settingsItem.target = self
@@ -84,6 +98,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuWillOpen(_ menu: NSMenu) {
         listenItem?.title = chatWindow?.webView.isListening == true ? "Stop Listening" : "Start Listening"
         clickThroughItem?.state = chatWindow?.window.interactive == false ? .on : .off
+        let pct = Int(((chatWindow?.overlayOpacity ?? ChatWindow.savedOverlayOpacity) * 100).rounded())
+        opacityMenu?.items.forEach { $0.state = $0.tag == pct ? .on : .off }
+    }
+
+    @objc func setOverlayOpacity(_ sender: NSMenuItem) {
+        if chatWindow == nil { chatWindow = ChatWindow() }
+        chatWindow?.overlayOpacity = CGFloat(sender.tag) / 100
     }
 
     @objc func toggleClickThrough() {

@@ -139,8 +139,8 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
         if pageReady { view.evaluateJavaScript(js, completionHandler: nil) } else { pendingJS.append(js) }
     }
 
-    func sendOverlayState(overlay: Bool) {
-        runJS("setOverlayState(\(overlay))")
+    func sendOverlayState(overlay: Bool, opacity: CGFloat) {
+        runJS("setOverlayState(\(overlay),\(Int((opacity * 100).rounded())))")
     }
 
     func toggleListen() {

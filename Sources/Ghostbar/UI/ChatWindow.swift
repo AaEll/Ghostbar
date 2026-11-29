@@ -4,6 +4,9 @@ import WebKit
 class ChatWindow: NSObject, NSWindowDelegate {
     let window: OverlayPanel
     let webView: WKWebViewWrapper
+    private let background: NSVisualEffectView
+
+    static let opacityRange: ClosedRange<CGFloat> = 0.2...1
 
     override init() {
         let savedStr = UserDefaults.standard.string(forKey: "windowFrame")
@@ -50,6 +53,7 @@ class ChatWindow: NSObject, NSWindowDelegate {
         webView.view.autoresizingMask = [.width, .height]
         visualEffect.addSubview(webView.view)
         window.contentView = visualEffect
+        background = visualEffect
         super.init()
         window.delegate = self
         syncOverlayState()
@@ -70,8 +74,25 @@ class ChatWindow: NSObject, NSWindowDelegate {
         if window.interactive || !window.isVisible { showAndFocus() }
     }
 
+    // Background opacity in click-through mode. The header and listen answers sit halfway
+    // between this and fully opaque so they stay legible; interactive mode is fully opaque.
+    var overlayOpacity: CGFloat {
+        get { Self.savedOverlayOpacity }
+        set {
+            let v = min(max(newValue, Self.opacityRange.lowerBound), Self.opacityRange.upperBound)
+            UserDefaults.standard.set(Double(v), forKey: "overlayOpacity")
+            syncOverlayState()
+        }
+    }
+
+    static var savedOverlayOpacity: CGFloat {
+        CGFloat(UserDefaults.standard.object(forKey: "overlayOpacity") as? Double ?? 0.5)
+    }
+
     private func syncOverlayState() {
-        webView.sendOverlayState(overlay: !window.interactive)
+        let overlay = !window.interactive
+        background.alphaValue = overlay ? overlayOpacity : 1
+        webView.sendOverlayState(overlay: overlay, opacity: overlayOpacity)
     }
 
     func windowDidResize(_ notification: Notification) { saveFrame() }

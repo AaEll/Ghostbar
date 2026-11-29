@@ -150,6 +150,11 @@ body.overlay #close-btn,body.overlay #bottom,body.overlay #hint,
 body.overlay #screenshot-indicator{display:none !important}
 body.overlay #listen-btn{border-color:transparent}
 body.overlay #listen-btn:not(.on){display:none}
+/* --ov is the overlay opacity: it fades the background; header and answers sit halfway to opaque. */
+body.overlay #app{background:rgba(255,255,255,calc(.85 * var(--ov,1)))}
+body.overlay #msgs{opacity:var(--ov,1)}
+body.overlay #header,body.overlay #listen-card{opacity:calc((1 + var(--ov,1)) / 2)}
+body.overlay #listen-card{text-shadow:0 0 2px rgba(255,255,255,.9),0 0 8px rgba(255,255,255,.7)}
 #listen-card{display:none;flex:1;flex-direction:column;overflow-y:auto;padding:16px 18px;gap:10px}
 #listen-q{font-size:19px;font-weight:600;line-height:1.35;color:var(--heading)}
 #listen-a{font-size:17px;line-height:1.5}
@@ -700,10 +705,11 @@ function updateListenBtn() {
   listenBtn.textContent = on ? (overlayOn ? '● listening' : 'stop') : 'listen';
 }
 
-// Called from Swift when click-through mode changes.
-function setOverlayState(on) {
+// Called from Swift when click-through mode or overlay opacity changes.
+function setOverlayState(on, pct) {
   overlayOn = on;
   document.body.classList.toggle('overlay', on);
+  document.documentElement.style.setProperty('--ov', pct / 100);
   updateListenBtn();
 }
 
