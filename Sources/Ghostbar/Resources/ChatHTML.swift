@@ -35,20 +35,20 @@ html,body{height:100%;background:transparent;color:var(--text);
   box-shadow:0 0 5px var(--accent);animation:pulse 2.5s ease-in-out infinite;
   pointer-events:none}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
-#header-left{display:flex;align-items:center;gap:8px}
+#header-left{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto;overflow:hidden}
 #autoscroll-btn{-webkit-appearance:none;appearance:none;background:none;
   border:1px solid var(--border);color:var(--muted);
   font-family:var(--font);font-size:12px;padding:1px 6px;border-radius:3px;
   cursor:pointer;transition:all .15s;line-height:1.4}
 #autoscroll-btn.on{border-color:var(--accent);color:var(--accent)}
 #autoscroll-btn:hover{border-color:var(--text);color:var(--text)}
-#model-wrap{position:relative;display:flex;align-items:center;gap:6px}
+#model-wrap{position:relative;display:flex;align-items:center;gap:6px;min-width:0}
 #model-btn{background:transparent;border:none;color:var(--muted);
   font-family:var(--font);font-size:11.5px;cursor:pointer;outline:none;
   -webkit-app-region:no-drag;padding:2px 6px;border-radius:3px;
-  display:flex;align-items:center;gap:5px;transition:color .15s}
+  display:flex;align-items:center;gap:5px;transition:color .15s;min-width:0}
 #model-btn:hover{color:var(--text)}
-#model-name{color:var(--text)}
+#model-name{color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #model-dropdown{display:none;position:fixed;top:44px;left:14px;
   background:var(--surface);border:1px solid var(--border);border-radius:6px;
   min-width:220px;z-index:999;overflow-y:auto;max-height:calc(100vh - 60px);
@@ -160,7 +160,7 @@ html,body{height:100%;background:transparent;color:var(--text);
         <div id="model-dropdown"></div>
       </div>
     </div>
-    <div style="display:flex;align-items:center;gap:4px;-webkit-app-region:no-drag">
+    <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;-webkit-app-region:no-drag">
       <button id="listen-btn" title="Listen mode: answer questions from system audio">listen</button>
       <button id="autoscroll-btn" title="Auto-scroll">↓</button>
       <button id="settings-btn" title="Settings"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
