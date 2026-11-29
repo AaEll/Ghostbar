@@ -32,8 +32,10 @@ html,body{height:100%;background:transparent;color:var(--text);
   user-select:none;-webkit-user-select:none;cursor:default;flex-shrink:0}
 #header *{user-select:none;-webkit-user-select:none}
 #dot{width:6px;height:6px;border-radius:50%;background:var(--accent);
-  box-shadow:0 0 5px var(--accent);animation:pulse 2.5s ease-in-out infinite;
-  pointer-events:none}
+  box-shadow:0 0 5px var(--accent);pointer-events:none}
+/* Status light: steady green when idle, pulsing red while listening. */
+body.listening #dot{background:var(--rec);box-shadow:0 0 5px var(--rec);
+  animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
 #header-left{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto;overflow:hidden}
 #autoscroll-btn{-webkit-appearance:none;appearance:none;background:none;
@@ -675,6 +677,7 @@ listenBtn.addEventListener('click', e => {
 function listenState(state, msg) {
   dbg('listenState ' + state);
   const on = state === 'starting' || state === 'listening';
+  document.body.classList.toggle('listening', on);
   listenBtn.classList.toggle('on', on);
   listenBtn.textContent = on ? 'stop' : 'listen';
   document.getElementById('msgs').style.display = on ? 'none' : '';
