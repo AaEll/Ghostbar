@@ -5,6 +5,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var chatWindow: ChatWindow?
     var globalHotKey: GlobalHotKey?
     private var listenItem: NSMenuItem?
+    private var clickThroughItem: NSMenuItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -62,6 +63,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(listenItem)
         self.listenItem = listenItem
         menu.addItem(.separator())
+        let clickThroughItem = NSMenuItem(title: "Click-through", action: #selector(toggleClickThrough), keyEquivalent: "")
+        clickThroughItem.target = self
+        clickThroughItem.isEnabled = true
+        menu.addItem(clickThroughItem)
+        self.clickThroughItem = clickThroughItem
+        menu.addItem(.separator())
         let settingsItem = NSMenuItem(title: "Settings…", action: #selector(configureBackend), keyEquivalent: "")
         settingsItem.target = self
         settingsItem.isEnabled = true
@@ -76,6 +83,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuWillOpen(_ menu: NSMenu) {
         listenItem?.title = chatWindow?.webView.isListening == true ? "Stop Listening" : "Start Listening"
+        clickThroughItem?.state = chatWindow?.window.interactive == false ? .on : .off
+    }
+
+    @objc func toggleClickThrough() {
+        if chatWindow == nil { chatWindow = ChatWindow() }
+        chatWindow?.toggleInteractive()
     }
 
     @objc func toggleListen() {

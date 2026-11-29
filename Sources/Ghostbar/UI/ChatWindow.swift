@@ -51,14 +51,26 @@ class ChatWindow: NSObject, NSWindowDelegate {
         window.contentView = visualEffect
         super.init()
         window.delegate = self
+        syncOverlayState()
     }
 
     // Shows the panel without activating Ghostbar, so a fullscreen app keeps its Space.
     func showAndFocus() {
         window.orderFrontRegardless()
         window.sharingType = .none
+        guard window.interactive else { return }
         window.makeKey()
         window.makeFirstResponder(webView.view)
+    }
+
+    func toggleInteractive() {
+        window.interactive.toggle()
+        syncOverlayState()
+        if window.interactive || !window.isVisible { showAndFocus() }
+    }
+
+    private func syncOverlayState() {
+        webView.sendOverlayState(overlay: !window.interactive)
     }
 
     func windowDidResize(_ notification: Notification) { saveFrame() }

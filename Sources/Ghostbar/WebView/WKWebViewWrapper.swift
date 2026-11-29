@@ -139,6 +139,10 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
         if pageReady { view.evaluateJavaScript(js, completionHandler: nil) } else { pendingJS.append(js) }
     }
 
+    func sendOverlayState(overlay: Bool) {
+        runJS("setOverlayState(\(overlay))")
+    }
+
     func toggleListen() {
         guard #available(macOS 26.0, *) else {
             runJS("listenState('error', \(jsLiteral("Listen mode requires macOS 26 or later.")))")

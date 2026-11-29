@@ -1,12 +1,24 @@
 import AppKit
 
 // Non-activating panel: takes typing without activating Ghostbar, so a fullscreen app
-// stays frontmost and its Space doesn't switch.
+// stays frontmost and its Space doesn't switch. With `interactive` off it is a
+// click-through overlay that never takes focus or mouse events.
 class OverlayPanel: NSPanel {
     private var dragging = false
     private let headerHeight: CGFloat = 38
 
-    override var canBecomeKey: Bool { true }
+    var interactive = true {
+        didSet {
+            ignoresMouseEvents = !interactive
+            if !interactive && isKeyWindow {
+                // Re-ordering a window that can't become key hands keyboard focus back to the active app.
+                orderOut(nil)
+                orderFrontRegardless()
+            }
+        }
+    }
+
+    override var canBecomeKey: Bool { interactive }
     override var canBecomeMain: Bool { false }
 
     // Ghostbar is not the active app while the panel is key, so the Edit menu may never

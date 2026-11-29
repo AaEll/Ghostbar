@@ -144,6 +144,12 @@ body.listening #dot{background:var(--rec);box-shadow:0 0 5px var(--rec);
   cursor:pointer;transition:all .15s;line-height:1.4;letter-spacing:.04em}
 #listen-btn:hover{border-color:var(--text);color:var(--text)}
 #listen-btn.on{border-color:var(--rec);color:var(--rec)}
+/* Click-through overlay can't be clicked: hide controls, keep status (dot, model, listening). */
+body.overlay #model-caret,body.overlay #autoscroll-btn,body.overlay #settings-btn,
+body.overlay #close-btn,body.overlay #bottom,body.overlay #hint,
+body.overlay #screenshot-indicator{display:none !important}
+body.overlay #listen-btn{border-color:transparent}
+body.overlay #listen-btn:not(.on){display:none}
 #listen-card{display:none;flex:1;flex-direction:column;overflow-y:auto;padding:16px 18px;gap:10px}
 #listen-q{font-size:19px;font-weight:600;line-height:1.35;color:var(--heading)}
 #listen-a{font-size:17px;line-height:1.5}
@@ -157,7 +163,7 @@ body.listening #dot{background:var(--rec);box-shadow:0 0 5px var(--rec);
       <div id="model-wrap">
         <button id="model-btn">
           <span id="model-name">loading…</span>
-          <span style="color:var(--muted);font-size:9px">▾</span>
+          <span id="model-caret" style="color:var(--muted);font-size:9px">▾</span>
         </button>
         <div id="model-dropdown"></div>
       </div>
@@ -679,11 +685,26 @@ function listenState(state, msg) {
   const on = state === 'starting' || state === 'listening';
   document.body.classList.toggle('listening', on);
   listenBtn.classList.toggle('on', on);
-  listenBtn.textContent = on ? 'stop' : 'listen';
+  updateListenBtn();
   document.getElementById('msgs').style.display = on ? 'none' : '';
   document.getElementById('bottom').style.display = on ? 'none' : '';
   listenCard.style.display = on ? 'flex' : 'none';
   if (state === 'error') addMsg('err').textContent = msg;
+}
+
+let overlayOn = false;
+
+// Interactive: a start/stop button. Click-through: a "● listening" status label.
+function updateListenBtn() {
+  const on = listenBtn.classList.contains('on');
+  listenBtn.textContent = on ? (overlayOn ? '● listening' : 'stop') : 'listen';
+}
+
+// Called from Swift when click-through mode changes.
+function setOverlayState(on) {
+  overlayOn = on;
+  document.body.classList.toggle('overlay', on);
+  updateListenBtn();
 }
 
 // Only the answer is shown; the previous one stays up until a new answer starts streaming.
