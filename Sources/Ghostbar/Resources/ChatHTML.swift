@@ -23,7 +23,7 @@ func chatHTML() -> String { return """
   --font:'JetBrains Mono','Menlo',monospace;
 }
 html,body{height:100%;background:transparent;color:var(--text);
-  font-family:var(--font);font-size:12.5px;line-height:1.6;
+  font-family:var(--font);font-size:14px;line-height:1.6;
   overflow:hidden;-webkit-font-smoothing:antialiased}
 #app{background:var(--bg);border-radius:12px;display:flex;flex-direction:column;height:100vh;overflow:hidden}
 #header{display:flex;align-items:center;justify-content:space-between;
@@ -109,7 +109,7 @@ html,body{height:100%;background:transparent;color:var(--text);
 #bottom{border-top:1px solid var(--border);background:var(--surface);
   padding:9px 14px;display:flex;align-items:flex-end;gap:6px;flex-shrink:0}
 #inp{flex:1;background:transparent;border:none;color:var(--text);
-  font-family:var(--font);font-size:12.5px;outline:none;resize:none;
+  font-family:var(--font);font-size:14px;outline:none;resize:none;
   line-height:1.5;max-height:72px;overflow-y:auto;caret-color:var(--accent)}
 #inp::placeholder{color:var(--muted)}
 .action-btn{background:none;border:1px solid var(--border);color:var(--muted);
@@ -143,8 +143,8 @@ html,body{height:100%;background:transparent;color:var(--text);
 #listen-btn:hover{border-color:var(--text);color:var(--text)}
 #listen-btn.on{border-color:var(--rec);color:var(--rec)}
 #listen-card{display:none;flex:1;flex-direction:column;overflow-y:auto;padding:16px 18px;gap:10px}
-#listen-q{font-size:14px;font-weight:600;color:#e5e5ea}
-#listen-a{font-size:13px}
+#listen-q{font-size:19px;font-weight:600;line-height:1.35;color:#e5e5ea}
+#listen-a{font-size:17px;line-height:1.5}
 </style>
 </head>
 <body>
