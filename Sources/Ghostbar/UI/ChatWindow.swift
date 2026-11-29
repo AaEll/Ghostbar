@@ -31,6 +31,7 @@ class ChatWindow: NSObject, NSWindowDelegate {
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         window.hidesOnDeactivate = false
         window.becomesKeyOnlyIfNeeded = false
+        window.interactive = false   // open as a click-through overlay; the status menu toggles it
         if shouldCenter { window.center() }
         window.isReleasedWhenClosed = false
         window.sharingType = .none
