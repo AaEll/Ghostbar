@@ -36,7 +36,8 @@ class ChatWindow: NSObject, NSWindowDelegate {
         window.hasShadow = true
 
         let visualEffect = NSVisualEffectView(frame: window.contentLayoutRect)
-        visualEffect.material = .hudWindow
+        visualEffect.material = .popover
+        visualEffect.appearance = NSAppearance(named: .aqua)   // light frosted background for black-on-white text
         visualEffect.blendingMode = .behindWindow
         visualEffect.state = .active
         visualEffect.autoresizingMask = [.width, .height]
