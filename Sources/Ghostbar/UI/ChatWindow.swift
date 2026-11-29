@@ -2,7 +2,7 @@ import AppKit
 import WebKit
 
 class ChatWindow: NSObject, NSWindowDelegate {
-    let window: MovableWindow
+    let window: OverlayPanel
     let webView: WKWebViewWrapper
 
     override init() {
@@ -15,9 +15,9 @@ class ChatWindow: NSObject, NSWindowDelegate {
             if f.width > 100 && f.height > 100 { initialFrame = f; shouldCenter = false }
         }
 
-        window = MovableWindow(
+        window = OverlayPanel(
             contentRect: initialFrame,
-            styleMask: [.titled, .closable, .resizable, .miniaturizable, .fullSizeContentView],
+            styleMask: [.nonactivatingPanel, .titled, .closable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
@@ -28,6 +28,9 @@ class ChatWindow: NSObject, NSWindowDelegate {
         window.standardWindowButton(.miniaturizeButton)?.isHidden = true
         window.standardWindowButton(.zoomButton)?.isHidden     = true
         window.level = .floating
+        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        window.hidesOnDeactivate = false
+        window.becomesKeyOnlyIfNeeded = false
         if shouldCenter { window.center() }
         window.isReleasedWhenClosed = false
         window.sharingType = .none
@@ -50,10 +53,12 @@ class ChatWindow: NSObject, NSWindowDelegate {
         window.delegate = self
     }
 
+    // Shows the panel without activating Ghostbar, so a fullscreen app keeps its Space.
     func showAndFocus() {
-        NSApp.activate(ignoringOtherApps: true)
-        window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
         window.sharingType = .none
+        window.makeKey()
+        window.makeFirstResponder(webView.view)
     }
 
     func windowDidResize(_ notification: Notification) { saveFrame() }

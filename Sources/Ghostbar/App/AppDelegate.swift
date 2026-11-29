@@ -76,7 +76,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuWillOpen(_ menu: NSMenu) {
         listenItem?.title = chatWindow?.webView.isListening == true ? "Stop Listening" : "Start Listening"
-        NSApp.activate(ignoringOtherApps: true)
     }
 
     @objc func toggleListen() {

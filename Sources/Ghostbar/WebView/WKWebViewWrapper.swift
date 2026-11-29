@@ -1,6 +1,12 @@
 import WebKit
 import AVFoundation
 
+// The panel is non-activating, so a click while another app is frontmost should act
+// on the first click instead of being spent on focusing the window.
+private class FirstMouseWebView: WKWebView {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
 class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
     let view: WKWebView
     let recorder = AudioRecorder()
@@ -17,7 +23,7 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
         let config = WKWebViewConfiguration()
         let cc = WKUserContentController()
         config.userContentController = cc
-        view = WKWebView(frame: frame, configuration: config)
+        view = FirstMouseWebView(frame: frame, configuration: config)
         view.setValue(false, forKey: "drawsBackground")
         super.init()
         for name in ["sendMessage","loadModels","startRecording","stopRecording","stopStream","checkWhisper","closeWindow","captureScreen","clearScreenshot","initModel","openSettings","log","toggleListen"] {
