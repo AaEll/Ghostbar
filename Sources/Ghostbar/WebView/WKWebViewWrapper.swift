@@ -1,6 +1,12 @@
 import WebKit
 import AVFoundation
 
+// The panel is non-activating, so a click while another app is frontmost should act
+// on the first click instead of being spent on focusing the window.
+private class FirstMouseWebView: WKWebView {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
 class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
     let view: WKWebView
     let recorder = AudioRecorder()
@@ -17,7 +23,7 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
         let config = WKWebViewConfiguration()
         let cc = WKUserContentController()
         config.userContentController = cc
-        view = WKWebView(frame: frame, configuration: config)
+        view = FirstMouseWebView(frame: frame, configuration: config)
         view.setValue(false, forKey: "drawsBackground")
         super.init()
         for name in ["sendMessage","loadModels","startRecording","stopRecording","stopStream","checkWhisper","closeWindow","captureScreen","clearScreenshot","initModel","openSettings","log","toggleListen"] {
@@ -117,13 +123,24 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
     Decide whether the latest remark asks the listener a question or invites their input on a topic.
     If it does not, reply with exactly NONE and nothing else.
     If it does, reply with no preamble:
-    - first line: the question or topic, in at most 10 words
-    - then 2 to 4 short bullet points (under 15 words each) the listener could say
+    - first line: the question or topic, in at most 8 words
+    - then 2 or 3 bullet points starting with "- ", each under 12 words
+    The listener glances at this mid-conversation, so make it clear and concise:
+    - Lead with the direct answer; the first bullet alone should be usable.
+    - Each bullet is one complete point the listener can say aloud, in plain spoken words.
+    - Prefer concrete specifics (numbers, names, examples) over generalities.
+    - No filler, hedging, caveats, or repeating the question.
+    - No headings, bold, or other formatting beyond the bullets.
+    - If the answer depends on facts you don't have, say what to clarify instead of guessing.
     """
 
     // Runs page JS now, or once the page has loaded (listen can start from the menu bar first).
     private func runJS(_ js: String) {
         if pageReady { view.evaluateJavaScript(js, completionHandler: nil) } else { pendingJS.append(js) }
+    }
+
+    func sendOverlayState(overlay: Bool, opacity: CGFloat) {
+        runJS("setOverlayState(\(overlay),\(Int((opacity * 100).rounded())))")
     }
 
     func toggleListen() {
@@ -168,10 +185,8 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
     private func handleListenEvent(_ event: QuestionDetector.Event) {
         guard listenSession != nil else { return }   // late timer events after stopping
         switch event {
-        case .cue(let text):
-            runJS("listenCue(\(jsLiteral(text)))")
-        case .cleared:
-            runJS("listenCleared()")
+        case .cue, .cleared:
+            break   // the overlay shows only answers, not live transcript or detection state
         case .ask(let ask):
             var system = Self.listenPrompt
             if let about = UserDefaults.standard.string(forKey: "systemPrompt"), !about.isEmpty {
@@ -180,7 +195,6 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
             let user = "Earlier conversation:\n" + (ask.context.isEmpty ? "(none)" : ask.context)
                 + "\n\nLatest remark:\n" + ask.question
             let payload: [String: Any] = [
-                "question": ask.question,
                 "messages": [["role": "system", "content": system], ["role": "user", "content": user]],
             ]
             let json = (try? JSONSerialization.data(withJSONObject: payload)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"

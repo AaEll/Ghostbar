@@ -17,13 +17,13 @@ func chatHTML() -> String { return """
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --bg:rgba(28,30,36,0.55);--surface:rgba(41,44,51,0.7);--border:rgba(255,255,255,0.08);
-  --text:#d1d1d6;--muted:#6b6b7a;--accent:#4ade80;
-  --user:#7dd3fc;--error:#f87171;--rec:#f87171;
+  --bg:rgba(255,255,255,0.85);--surface:rgba(246,246,248,0.9);--border:rgba(0,0,0,0.12);
+  --text:#111;--heading:#000;--muted:#6e6e73;--accent:#15803d;
+  --user:#0369a1;--error:#b91c1c;--rec:#dc2626;
   --font:'JetBrains Mono','Menlo',monospace;
 }
 html,body{height:100%;background:transparent;color:var(--text);
-  font-family:var(--font);font-size:12.5px;line-height:1.6;
+  font-family:var(--font);font-size:14px;line-height:1.6;
   overflow:hidden;-webkit-font-smoothing:antialiased}
 #app{background:var(--bg);border-radius:12px;display:flex;flex-direction:column;height:100vh;overflow:hidden}
 #header{display:flex;align-items:center;justify-content:space-between;
@@ -32,26 +32,25 @@ html,body{height:100%;background:transparent;color:var(--text);
   user-select:none;-webkit-user-select:none;cursor:default;flex-shrink:0}
 #header *{user-select:none;-webkit-user-select:none}
 #dot{width:6px;height:6px;border-radius:50%;background:var(--accent);
-  box-shadow:0 0 5px var(--accent);animation:pulse 2.5s ease-in-out infinite;
-  pointer-events:none}
+  box-shadow:0 0 5px var(--accent);pointer-events:none}
+/* Status light: steady green when idle, pulsing red while listening. */
+body.listening #dot{background:var(--rec);box-shadow:0 0 5px var(--rec);
+  animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
-#header-left{display:flex;align-items:center;gap:8px}
-#backend-badge{font-size:9px;letter-spacing:.06em;text-transform:uppercase;
-  color:var(--muted);padding:1px 5px;border:1px solid var(--border);border-radius:3px;
-  pointer-events:none}
+#header-left{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto;overflow:hidden}
 #autoscroll-btn{-webkit-appearance:none;appearance:none;background:none;
   border:1px solid var(--border);color:var(--muted);
   font-family:var(--font);font-size:12px;padding:1px 6px;border-radius:3px;
   cursor:pointer;transition:all .15s;line-height:1.4}
 #autoscroll-btn.on{border-color:var(--accent);color:var(--accent)}
 #autoscroll-btn:hover{border-color:var(--text);color:var(--text)}
-#model-wrap{position:relative;display:flex;align-items:center;gap:6px}
+#model-wrap{position:relative;display:flex;align-items:center;gap:6px;min-width:0}
 #model-btn{background:transparent;border:none;color:var(--muted);
   font-family:var(--font);font-size:11.5px;cursor:pointer;outline:none;
   -webkit-app-region:no-drag;padding:2px 6px;border-radius:3px;
-  display:flex;align-items:center;gap:5px;transition:color .15s}
+  display:flex;align-items:center;gap:5px;transition:color .15s;min-width:0}
 #model-btn:hover{color:var(--text)}
-#model-name{color:var(--text)}
+#model-name{color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #model-dropdown{display:none;position:fixed;top:44px;left:14px;
   background:var(--surface);border:1px solid var(--border);border-radius:6px;
   min-width:220px;z-index:999;overflow-y:auto;max-height:calc(100vh - 60px);
@@ -73,23 +72,23 @@ html,body{height:100%;background:transparent;color:var(--text);
 .msg.err .lbl{color:var(--error)}
 .body{white-space:pre-wrap;word-break:break-word}
 .body.rendered{white-space:normal}
-.body.rendered h1{font-size:1.15em;font-weight:600;margin:10px 0 4px;color:#e5e5ea}
-.body.rendered h2{font-size:1.05em;font-weight:600;margin:8px 0 3px;color:#e5e5ea}
-.body.rendered h3{font-size:1em;font-weight:600;margin:6px 0 3px;color:#e5e5ea}
-.body.rendered pre{background:rgba(0,0,0,.35);border-radius:6px;padding:10px 12px;
+.body.rendered h1{font-size:1.15em;font-weight:600;margin:10px 0 4px;color:var(--heading)}
+.body.rendered h2{font-size:1.05em;font-weight:600;margin:8px 0 3px;color:var(--heading)}
+.body.rendered h3{font-size:1em;font-weight:600;margin:6px 0 3px;color:var(--heading)}
+.body.rendered pre{background:rgba(0,0,0,.05);border-radius:6px;padding:10px 12px;
   overflow-x:auto;margin:8px 0;white-space:pre;border:1px solid var(--border);position:relative}
-.code-copy-btn{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.5);
+.code-copy-btn{position:absolute;top:6px;right:6px;background:rgba(255,255,255,.85);
   border:1px solid var(--border);color:var(--muted);
   padding:3px 5px;border-radius:3px;line-height:0;
   cursor:pointer;opacity:0;transition:opacity .15s,color .1s,border-color .1s}
 .body.rendered pre:hover .code-copy-btn{opacity:1}
 .code-copy-btn:hover{color:var(--accent);border-color:var(--accent)}
-.body.rendered code{background:rgba(0,0,0,.3);border-radius:3px;padding:1px 5px;font-size:.92em}
+.body.rendered code{background:rgba(0,0,0,.06);border-radius:3px;padding:1px 5px;font-size:.92em}
 .body.rendered pre code{background:none;padding:0;font-size:.9em}
 .body.rendered ul,.body.rendered ol{padding-left:18px;margin:4px 0}
 .body.rendered li{margin:2px 0}
-.body.rendered strong{color:#e5e5ea;font-weight:600}
-.body.rendered em{font-style:italic;color:#c8c8d0}
+.body.rendered strong{color:var(--heading);font-weight:600}
+.body.rendered em{font-style:italic;color:#333}
 .body.rendered hr{border:none;border-top:1px solid var(--border);margin:10px 0}
 .body.rendered del{text-decoration:line-through;color:var(--muted)}
 .body.rendered a{color:var(--accent);text-decoration:none}
@@ -108,11 +107,11 @@ html,body{height:100%;background:transparent;color:var(--text);
   border:1px solid var(--error);color:var(--error);
   font-family:var(--font);font-size:11px;padding:3px 10px;border-radius:3px;
   cursor:pointer;transition:all .15s}
-.retry-btn:hover{background:var(--error);color:#1a1a1a}
+.retry-btn:hover{background:var(--error);color:#fff}
 #bottom{border-top:1px solid var(--border);background:var(--surface);
   padding:9px 14px;display:flex;align-items:flex-end;gap:6px;flex-shrink:0}
 #inp{flex:1;background:transparent;border:none;color:var(--text);
-  font-family:var(--font);font-size:12.5px;outline:none;resize:none;
+  font-family:var(--font);font-size:14px;outline:none;resize:none;
   line-height:1.5;max-height:72px;overflow-y:auto;caret-color:var(--accent)}
 #inp::placeholder{color:var(--muted)}
 .action-btn{background:none;border:1px solid var(--border);color:var(--muted);
@@ -145,14 +144,20 @@ html,body{height:100%;background:transparent;color:var(--text);
   cursor:pointer;transition:all .15s;line-height:1.4;letter-spacing:.04em}
 #listen-btn:hover{border-color:var(--text);color:var(--text)}
 #listen-btn.on{border-color:var(--rec);color:var(--rec)}
+/* Click-through overlay can't be clicked: hide controls, keep status (dot, model, listening). */
+body.overlay #model-caret,body.overlay #autoscroll-btn,body.overlay #settings-btn,
+body.overlay #close-btn,body.overlay #bottom,body.overlay #hint,
+body.overlay #screenshot-indicator{display:none !important}
+body.overlay #listen-btn{border-color:transparent}
+body.overlay #listen-btn:not(.on){display:none}
+/* --ov is the overlay opacity: it fades the background; header and answers sit halfway to opaque. */
+body.overlay #app{background:rgba(255,255,255,calc(.85 * var(--ov,1)))}
+body.overlay #msgs{opacity:var(--ov,1)}
+body.overlay #header,body.overlay #listen-card{opacity:calc((1 + var(--ov,1)) / 2)}
+body.overlay #listen-card{text-shadow:0 0 2px rgba(255,255,255,.9),0 0 8px rgba(255,255,255,.7)}
 #listen-card{display:none;flex:1;flex-direction:column;overflow-y:auto;padding:16px 18px;gap:10px}
-#listen-status{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-#listen-status.live::before{content:'●';color:var(--rec);margin-right:6px;animation:pulse 1.6s ease-in-out infinite}
-#listen-status.hot{color:var(--accent)}
-#listen-live{font-size:11.5px;color:var(--muted);font-style:italic;min-height:1.6em}
-#listen-q{font-size:14px;font-weight:600;color:#e5e5ea}
-#listen-a{font-size:13px}
-#listen-empty{color:var(--muted);font-size:11.5px}
+#listen-q{font-size:19px;font-weight:600;line-height:1.35;color:var(--heading)}
+#listen-a{font-size:17px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -163,13 +168,12 @@ html,body{height:100%;background:transparent;color:var(--text);
       <div id="model-wrap">
         <button id="model-btn">
           <span id="model-name">loading…</span>
-          <span style="color:var(--muted);font-size:9px">▾</span>
+          <span id="model-caret" style="color:var(--muted);font-size:9px">▾</span>
         </button>
         <div id="model-dropdown"></div>
       </div>
-      <span id="backend-badge">ollama</span>
     </div>
-    <div style="display:flex;align-items:center;gap:4px;-webkit-app-region:no-drag">
+    <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;-webkit-app-region:no-drag">
       <button id="listen-btn" title="Listen mode: answer questions from system audio">listen</button>
       <button id="autoscroll-btn" title="Auto-scroll">↓</button>
       <button id="settings-btn" title="Settings"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
@@ -178,11 +182,8 @@ html,body{height:100%;background:transparent;color:var(--text);
   </div>
   <div id="msgs"></div>
   <div id="listen-card">
-    <div id="listen-status">off</div>
-    <div id="listen-live"></div>
     <div id="listen-q"></div>
     <div id="listen-a" class="body"></div>
-    <div id="listen-empty">Questions from the other side of the call will be answered here.</div>
   </div>
   <div id="hint"></div>
   <div id="screenshot-indicator" title="Screenshot attached — click to remove">📎 screenshot attached</div>
@@ -305,7 +306,6 @@ function addCodeCopyButtons(container) {
 const modelBtn      = document.getElementById('model-btn');
 const modelName     = document.getElementById('model-name');
 const modelDropdown = document.getElementById('model-dropdown');
-const backendBadge  = document.getElementById('backend-badge');
 
 modelBtn.addEventListener('click', e => { e.stopPropagation(); modelDropdown.classList.toggle('open'); });
 document.addEventListener('click', () => modelDropdown.classList.remove('open'));
@@ -342,7 +342,6 @@ document.getElementById('msgs').addEventListener('scroll', () => {
 });
 
 function receiveModels(models, backend) {
-  backendBadge.textContent = backend;
   if (!models.length) { modelName.textContent = 'no models'; return; }
   const saved = window.savedModel; window.savedModel = null;
   if (saved) {
@@ -677,11 +676,8 @@ document.getElementById('inp').addEventListener('keydown', e => {
 // ── Listen mode ───────────────────────────────────────────────────────────────
 const listenBtn = document.getElementById('listen-btn');
 const listenCard = document.getElementById('listen-card');
-const listenStatus = document.getElementById('listen-status');
-const listenLive = document.getElementById('listen-live');
 const listenQ = document.getElementById('listen-q');
 const listenA = document.getElementById('listen-a');
-const listenEmpty = document.getElementById('listen-empty');
 let listenRaw = '', listenRevealed = false;
 
 listenBtn.addEventListener('click', e => {
@@ -689,39 +685,37 @@ listenBtn.addEventListener('click', e => {
   window.webkit.messageHandlers.toggleListen.postMessage({});
 });
 
-function setListenStatus(text, cls) {
-  listenStatus.textContent = text;
-  listenStatus.className = cls || '';
-}
-
 function listenState(state, msg) {
   dbg('listenState ' + state);
   const on = state === 'starting' || state === 'listening';
+  document.body.classList.toggle('listening', on);
   listenBtn.classList.toggle('on', on);
-  listenBtn.textContent = on ? 'stop' : 'listen';
+  updateListenBtn();
   document.getElementById('msgs').style.display = on ? 'none' : '';
   document.getElementById('bottom').style.display = on ? 'none' : '';
   listenCard.style.display = on ? 'flex' : 'none';
-  if (state === 'starting') setListenStatus('starting…');
-  if (state === 'listening') setListenStatus('listening', 'live');
   if (state === 'error') addMsg('err').textContent = msg;
-  if (!on) listenLive.textContent = '';
 }
 
-function listenCue(text) {
-  setListenStatus('question detected…', 'live hot');
-  listenLive.textContent = text;
+let overlayOn = false;
+
+// Interactive: a start/stop button. Click-through: a "● listening" status label.
+function updateListenBtn() {
+  const on = listenBtn.classList.contains('on');
+  listenBtn.textContent = on ? (overlayOn ? '● listening' : 'stop') : 'listen';
 }
 
-function listenCleared() {
-  setListenStatus('listening', 'live');
-  listenLive.textContent = '';
+// Called from Swift when click-through mode or overlay opacity changes.
+function setOverlayState(on, pct) {
+  overlayOn = on;
+  document.body.classList.toggle('overlay', on);
+  document.documentElement.style.setProperty('--ov', pct / 100);
+  updateListenBtn();
 }
 
+// Only the answer is shown; the previous one stays up until a new answer starts streaming.
 function listenAsk(payload) {
   listenRaw = ''; listenRevealed = false;
-  setListenStatus('thinking…', 'live hot');
-  listenLive.textContent = payload.question;
   window.webkit.messageHandlers.sendMessage.postMessage({messages: payload.messages, model: model, sink: 'listen'});
 }
 
@@ -732,10 +726,8 @@ function listenToken(t) {
     const s = listenRaw.trim().toUpperCase();
     if (s === '' || 'NONE'.startsWith(s) || s.startsWith('NONE')) return;
     listenRevealed = true;
-    listenEmpty.style.display = 'none';
     listenQ.textContent = '';
     listenA.classList.remove('rendered');
-    setListenStatus('answering', 'live hot');
   }
   listenA.textContent = listenRaw;
 }
@@ -748,8 +740,6 @@ function listenEnd(isError) {
     listenA.classList.add('rendered');
   }
   dbg('listen answer ' + (listenRevealed ? 'shown' : 'NONE') + (isError ? ' (error)' : ''));
-  listenLive.textContent = '';
-  if (listenCard.style.display !== 'none') setListenStatus('listening', 'live');
 }
 </script>
 </body>

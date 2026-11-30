@@ -5,6 +5,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var chatWindow: ChatWindow?
     var globalHotKey: GlobalHotKey?
     private var listenItem: NSMenuItem?
+    private var clickThroughItem: NSMenuItem?
+    private var chatItem: NSMenuItem?
+    private var opacityMenu: NSMenu?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -52,15 +55,35 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let menu = NSMenu()
         menu.delegate = self
         menu.autoenablesItems = false
-        let openItem = NSMenuItem(title: "Open chat", action: #selector(toggleChat), keyEquivalent: "")
+        let openItem = NSMenuItem(title: "Show Chat", action: #selector(toggleChat), keyEquivalent: "")
         openItem.target = self
         openItem.isEnabled = true
         menu.addItem(openItem)
+        self.chatItem = openItem
         let listenItem = NSMenuItem(title: "Start Listening", action: #selector(toggleListen), keyEquivalent: "")
         listenItem.target = self
         listenItem.isEnabled = true
         menu.addItem(listenItem)
         self.listenItem = listenItem
+        menu.addItem(.separator())
+        let clickThroughItem = NSMenuItem(title: "Click-through", action: #selector(toggleClickThrough), keyEquivalent: "")
+        clickThroughItem.target = self
+        clickThroughItem.isEnabled = true
+        menu.addItem(clickThroughItem)
+        self.clickThroughItem = clickThroughItem
+        let opacityItem = NSMenuItem(title: "Opacity", action: nil, keyEquivalent: "")
+        let opacityMenu = NSMenu()
+        opacityMenu.autoenablesItems = false
+        for pct in stride(from: 20, through: 100, by: 10) {
+            let item = NSMenuItem(title: "\(pct)%", action: #selector(setOverlayOpacity(_:)), keyEquivalent: "")
+            item.target = self
+            item.tag = pct
+            item.isEnabled = true
+            opacityMenu.addItem(item)
+        }
+        opacityItem.submenu = opacityMenu
+        menu.addItem(opacityItem)
+        self.opacityMenu = opacityMenu
         menu.addItem(.separator())
         let settingsItem = NSMenuItem(title: "Settings…", action: #selector(configureBackend), keyEquivalent: "")
         settingsItem.target = self
@@ -76,7 +99,20 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuWillOpen(_ menu: NSMenu) {
         listenItem?.title = chatWindow?.webView.isListening == true ? "Stop Listening" : "Start Listening"
-        NSApp.activate(ignoringOtherApps: true)
+        chatItem?.title = chatWindow?.window.isVisible == true ? "Hide Chat" : "Show Chat"
+        clickThroughItem?.state = chatWindow?.window.interactive == false ? .on : .off
+        let pct = Int(((chatWindow?.overlayOpacity ?? ChatWindow.savedOverlayOpacity) * 100).rounded())
+        opacityMenu?.items.forEach { $0.state = $0.tag == pct ? .on : .off }
+    }
+
+    @objc func setOverlayOpacity(_ sender: NSMenuItem) {
+        if chatWindow == nil { chatWindow = ChatWindow() }
+        chatWindow?.overlayOpacity = CGFloat(sender.tag) / 100
+    }
+
+    @objc func toggleClickThrough() {
+        if chatWindow == nil { chatWindow = ChatWindow() }
+        chatWindow?.toggleInteractive()
     }
 
     @objc func toggleListen() {
@@ -85,10 +121,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         chatWindow?.webView.toggleListen()
     }
 
-    @objc func toggleChat() {
-        if chatWindow == nil { chatWindow = ChatWindow() }
-        chatWindow?.showAndFocus()
-    }
+    @objc func toggleChat() { hotKeyToggleChat() }
 
     @objc func configureBackend() {
         // Defer so the status menu finishes closing before the modal starts —
